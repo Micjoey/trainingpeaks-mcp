@@ -546,6 +546,9 @@ async def tp_update_workout(
     duration_minutes: float | None = None,
     distance_km: float | None = None,
     tss_planned: float | None = None,
+    duration_actual_minutes: float | None = None,
+    distance_actual_km: float | None = None,
+    tss_actual: float | None = None,
     tags: str | None = None,
     athlete_comment: str | None = None,
     coach_comment: str | None = None,
@@ -557,6 +560,10 @@ async def tp_update_workout(
     """Update fields of an existing workout.
 
     TP API requires full workout object on PUT - fetches existing, merges, then PUTs.
+
+    Actual (completed) values write to ``tssActual``/``totalTime``/``distance``,
+    which is what CTL/ATL/TSB are computed from. Planned values write to the
+    ``*Planned`` fields and do not affect fitness numbers.
 
     Supports either simplified ``structure`` input or a native
     ``structured_workout`` payload, but not both in the same call.
@@ -575,6 +582,9 @@ async def tp_update_workout(
             duration_minutes=duration_minutes,
             distance_km=distance_km,
             tss_planned=tss_planned,
+            duration_actual_minutes=duration_actual_minutes,
+            distance_actual_km=distance_actual_km,
+            tss_actual=tss_actual,
             tags=tags,
             athlete_comment=athlete_comment,
             coach_comment=coach_comment,
@@ -674,6 +684,12 @@ async def tp_update_workout(
             existing["distancePlanned"] = _km_to_m(params.distance_km)
         if effective_tss is not None:
             existing["tssPlanned"] = effective_tss
+        if params.duration_actual_minutes is not None:
+            existing["totalTime"] = params.duration_actual_minutes / 60.0
+        if params.distance_actual_km is not None:
+            existing["distance"] = _km_to_m(params.distance_actual_km)
+        if params.tss_actual is not None:
+            existing["tssActual"] = params.tss_actual
         if params.tags is not None:
             existing["tags"] = params.tags
         if params.athlete_comment is not None:

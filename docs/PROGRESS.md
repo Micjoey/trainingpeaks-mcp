@@ -57,6 +57,25 @@ MVP - Complete & Production Ready
 - [ ] TOOL-09 - tp_move_workout
 - [ ] TOOL-10 - tp_get_health_metrics (sleep, resting HR, HRV, weight)
 
+## Recent Changes (2026-09-09)
+
+### Actual (Completed) Value Writes
+- `tp_update_workout` now accepts `tss_actual`, `duration_actual_minutes`, and `distance_actual_km`
+- These write to `tssActual` / `totalTime` / `distance` — the fields CTL/ATL/TSB are computed from
+- Previously only `*Planned` fields were writable, so logging a completed session (strength, dance,
+  refereeing — anything without a device file) could not move the athlete's fitness numbers
+- Planned and actual values are independent; setting one does not clobber the other
+- Verified against the live API: values round-trip, and TrainingPeaks derives calories from them
+
+### Availability Create Fix
+- `tp_create_availability` always failed with HTTP 400: the body sent `athleteId`, but the endpoint
+  keys off `personId` and rejects `athleteId` with "AthleteId of request url and AthleteId in body
+  of request do not match" — even when the two values are identical
+- The `limited` flag now maps to `type` (2 = limited, 1 = unavailable), the only field the API
+  honours; the response's `limitedAvailability` is read-only and always returns `false`
+- Known gap: `availableSportTypes` is accepted but ignored for string sport names such as `"Run"`,
+  and comes back empty — it likely requires numeric sport type IDs (unverified)
+
 ## Recent Changes (2026-04-04)
 
 ### Structured Workout Updates (PR #35, #36)

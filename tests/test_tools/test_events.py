@@ -177,5 +177,31 @@ class TestAvailability:
         assert result["success"] is True
         assert result["limited"] is True
         payload = mock_instance.post.call_args[1]["json"]
-        assert payload["limited"] is True
-        assert payload["sportTypes"] == ["Run", "Swim"]
+        assert payload["type"] == 2
+        assert payload["availableSportTypes"] == ["Run", "Swim"]
+
+    @pytest.mark.asyncio
+    async def test_create_uses_person_id_not_athlete_id(self):
+        """The API rejects athleteId in the body, even when it matches the URL.
+
+        Sending {"athleteId": ...} returns HTTP 400 "AthleteId of request url and
+        AthleteId in body of request do not match" despite the values being equal.
+        The endpoint keys off personId instead.
+        """
+        response = APIResponse(success=True, data={"id": 802})
+        with patch("tp_mcp.tools.events.TPClient") as mock_client:
+            mock_instance = AsyncMock()
+            mock_instance.ensure_athlete_id = AsyncMock(return_value=123)
+            mock_instance.post = AsyncMock(return_value=response)
+            mock_client.return_value.__aenter__.return_value = mock_instance
+
+            result = await tp_create_availability(
+                start_date="2026-04-01", end_date="2026-04-07",
+            )
+
+        assert result["success"] is True
+        assert result["availability_id"] == 802
+        payload = mock_instance.post.call_args[1]["json"]
+        assert payload["personId"] == 123
+        assert "athleteId" not in payload
+        assert payload["type"] == 1

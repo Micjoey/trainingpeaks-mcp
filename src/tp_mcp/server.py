@@ -242,6 +242,22 @@ TOOLS = [
                 "duration_minutes": {"type": "number"},
                 "distance_km": {"type": "number"},
                 "tss_planned": {"type": "number"},
+                "duration_actual_minutes": {
+                    "type": "number",
+                    "description": "Completed duration in minutes. Affects CTL/ATL/TSB.",
+                },
+                "distance_actual_km": {
+                    "type": "number",
+                    "description": "Completed distance in km. Affects CTL/ATL/TSB.",
+                },
+                "tss_actual": {
+                    "type": "number",
+                    "description": (
+                        "Completed Training Stress Score. This is what fitness"
+                        " (CTL/ATL/TSB) is computed from - use this, not tss_planned,"
+                        " when logging a session that actually happened."
+                    ),
+                },
                 "tags": {"type": "string"},
                 "athlete_comment": {"type": "string"},
                 "coach_comment": {"type": "string"},
@@ -984,6 +1000,9 @@ async def _h_update_workout(args):
         description=args.get("description"), date=args.get("date"),
         duration_minutes=args.get("duration_minutes"),
         distance_km=args.get("distance_km"), tss_planned=args.get("tss_planned"),
+        duration_actual_minutes=args.get("duration_actual_minutes"),
+        distance_actual_km=args.get("distance_actual_km"),
+        tss_actual=args.get("tss_actual"),
         tags=args.get("tags"), athlete_comment=args.get("athlete_comment"),
         coach_comment=args.get("coach_comment"), feeling=args.get("feeling"),
         rpe=args.get("rpe"), structure=args.get("structure"),

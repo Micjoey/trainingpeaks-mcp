@@ -643,14 +643,21 @@ async def tp_create_availability(
                 "message": "Could not get athlete ID. Re-authenticate.",
             }
 
+        # The API keys this off personId, not athleteId - sending athleteId yields
+        # "AthleteId of request url and AthleteId in body of request do not match"
+        # even when the two values are identical.
+        #
+        # `type` is the only field that controls the entry's kind; the response's
+        # `limitedAvailability` is read-only and always returns false, so callers
+        # must not rely on it to confirm a limited entry.
         payload: dict[str, Any] = {
-            "athleteId": athlete_id,
+            "personId": athlete_id,
             "startDate": f"{params.start_date.isoformat()}T00:00:00",
             "endDate": f"{params.end_date.isoformat()}T00:00:00",
-            "limited": limited,
+            "type": 2 if limited else 1,
         }
         if limited and sport_types:
-            payload["sportTypes"] = sport_types
+            payload["availableSportTypes"] = sport_types
 
         endpoint = f"/fitness/v1/athletes/{athlete_id}/availability"
         response = await client.post(endpoint, json=payload)

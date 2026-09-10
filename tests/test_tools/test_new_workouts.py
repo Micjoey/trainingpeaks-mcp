@@ -282,6 +282,70 @@ class TestUpdateWorkout:
         assert put_payload["workoutTypeFamilyId"] == 3
 
     @pytest.mark.asyncio
+    async def test_update_writes_actual_fields(self):
+        """Actual values must write to tssActual/totalTime/distance, not the planned fields.
+
+        CTL/ATL/TSB are computed from actuals, so a planned-only write would
+        silently fail to move the athlete's fitness numbers.
+        """
+        existing = {"workoutId": 1001, "workoutDay": "2026-03-01T00:00:00"}
+        get_response = APIResponse(success=True, data=existing)
+        put_response = APIResponse(success=True, data=None)
+
+        with patch("tp_mcp.tools.workouts.TPClient") as mock_client:
+            mock_instance = AsyncMock()
+            mock_instance.ensure_athlete_id = AsyncMock(return_value=123)
+            mock_instance.get = AsyncMock(return_value=get_response)
+            mock_instance.put = AsyncMock(return_value=put_response)
+            mock_client.return_value.__aenter__.return_value = mock_instance
+
+            result = await tp_update_workout(
+                workout_id="1001",
+                tss_actual=55,
+                duration_actual_minutes=75,
+                distance_actual_km=5,
+            )
+
+        assert result["success"] is True
+        put_payload = mock_instance.put.call_args[1]["json"]
+        assert put_payload["tssActual"] == 55
+        assert put_payload["totalTime"] == 1.25  # hours
+        assert put_payload["distance"] == 5000.0  # metres
+        # Planned fields must be untouched by actual-only writes
+        assert "tssPlanned" not in put_payload
+        assert "totalTimePlanned" not in put_payload
+        assert "distancePlanned" not in put_payload
+
+    @pytest.mark.asyncio
+    async def test_update_actual_and_planned_are_independent(self):
+        """Planned and actual can be set in one call without clobbering each other."""
+        existing = {"workoutId": 1001, "workoutDay": "2026-03-01T00:00:00"}
+        get_response = APIResponse(success=True, data=existing)
+        put_response = APIResponse(success=True, data=None)
+
+        with patch("tp_mcp.tools.workouts.TPClient") as mock_client:
+            mock_instance = AsyncMock()
+            mock_instance.ensure_athlete_id = AsyncMock(return_value=123)
+            mock_instance.get = AsyncMock(return_value=get_response)
+            mock_instance.put = AsyncMock(return_value=put_response)
+            mock_client.return_value.__aenter__.return_value = mock_instance
+
+            result = await tp_update_workout(
+                workout_id="1001",
+                tss_planned=40,
+                duration_minutes=60,
+                tss_actual=55,
+                duration_actual_minutes=75,
+            )
+
+        assert result["success"] is True
+        put_payload = mock_instance.put.call_args[1]["json"]
+        assert put_payload["tssPlanned"] == 40
+        assert put_payload["totalTimePlanned"] == 1.0
+        assert put_payload["tssActual"] == 55
+        assert put_payload["totalTime"] == 1.25
+
+    @pytest.mark.asyncio
     async def test_update_sport_changes_ids(self):
         """Changing sport should update family and type IDs."""
         existing = {
